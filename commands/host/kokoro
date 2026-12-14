@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Open the Kokoro web interface, or speak text through your speakers
+## Usage: kokoro [path] | kokoro speak [--voice=NAME] [--speed=N] [--output=FILE] TEXT
+## Example: "ddev kokoro" or "ddev kokoro docs" or "ddev kokoro speak \"Hello World!\"" or "echo Hello | ddev kokoro speak --voice=bf_emma"
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+kokoro_env() {
+  ddev dotenv get .ddev/.env.kokoro "--$1" 2>/dev/null || true
+}
+
+# Escape a string for use inside a JSON string value.
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\r'/\\r}"
+  s="${s//$'\t'/\\t}"
+  s="$(printf '%s' "$s" | tr -d '\000-\010\013\014\016-\037')"
+  printf '%s' "$s"
+}
+
+# Play a WAV file with the first audio player found on the host.
+play_audio() {
+  local file="$1"
+  case "$(uname -s)" in
+    Darwin)
+      afplay "$file"
+      return
+      ;;
+    MINGW* | MSYS* | CYGWIN*)
+      powershell.exe -NoProfile -Command "(New-Object Media.SoundPlayer '$(cygpath -w "$file")').PlaySync()"
+      return
+      ;;
+  esac
+
+  local player
+  for player in pw-play paplay aplay ffplay mpv play; do
+    if command -v "$player" >/dev/null 2>&1; then
+      case "$player" in
+        aplay) aplay -q "$file" ;;
+        ffplay) ffplay -nodisp -autoexit -loglevel quiet "$file" ;;
+        mpv) mpv --really-quiet --no-video "$file" ;;
+        play) play -q "$file" ;;
+        *) "$player" "$file" ;;
+      esac
+      return
+    fi
+  done
+
+  # WSL without a Linux audio player: hand the file to Windows.
+  if command -v powershell.exe >/dev/null 2>&1 && command -v wslpath >/dev/null 2>&1; then
+    powershell.exe -NoProfile -Command "(New-Object Media.SoundPlayer '$(wslpath -w "$file")').PlaySync()"
+    return
+  fi
+
+  return 1
+}
+
+speak() {
+  local voice="" speed="" output="" text=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --voice=*) voice="${1#*=}" ;;
+      --speed=*) speed="${1#*=}" ;;
+      --output=*) output="${1#*=}" ;;
+      --) shift; text="$*"; break ;;
+      -*) echo "Unknown option: $1" >&2; exit 1 ;;
+      *) text="${text:+$text }$1" ;;
+    esac
+    shift
+  done
+
+  if [ -n "$speed" ] && ! [[ "$speed" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    echo "--speed must be a number, such as 1.2" >&2
+    exit 1
+  fi
+  if [ -z "$text" ] && [ ! -t 0 ]; then
+    text="$(cat)"
+  fi
+  if [ -z "$text" ]; then
+    echo "Usage: ddev kokoro speak [--voice=NAME] [--speed=N] [--output=FILE] \"text\"" >&2
+    exit 1
+  fi
+
+  local body="{\"model\":\"kokoro\",\"response_format\":\"wav\",\"input\":\"$(json_escape "$text")\""
+  [ -n "$voice" ] && body="$body,\"voice\":\"$(json_escape "$voice")\""
+  [ -n "$speed" ] && body="$body,\"speed\":$speed"
+  body="$body}"
+
+  # Use the router's HTTP port, so the host doesn't need to trust the DDEV certificate.
+  local host="${DDEV_PRIMARY_URL#*://}"
+  host="${host%%[:/]*}"
+  local port
+  port="$(kokoro_env kokoro-http-port)"
+  local url="http://${host}:${port:-8880}/v1/audio/speech"
+
+  local file="${output:-$(mktemp "${TMPDIR:-/tmp}/kokoro.XXXXXX")}"
+  local status
+  status="$(curl -sS -o "$file" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary "$body" "$url")" || {
+    echo "Could not reach Kokoro at ${url}. Is the project running?" >&2
+    [ -z "$output" ] && rm -f "$file"
+    exit 1
+  }
+  if [ "$status" != "200" ]; then
+    echo "Kokoro returned HTTP ${status}:" >&2
+    cat "$file" >&2
+    echo >&2
+    rm -f "$file"
+    exit 1
+  fi
+
+  if [ -n "$output" ]; then
+    echo "Saved speech to ${output}"
+    return
+  fi
+
+  if ! play_audio "$file"; then
+    echo "No audio player found. Install one of pw-play, paplay, aplay, ffplay, mpv or sox, or use --output=FILE." >&2
+    rm -f "$file"
+    exit 1
+  fi
+  rm -f "$file"
+}
+
+case "${1:-}" in
+  speak)
+    shift
+    speak "$@"
+    ;;
+  *)
+    KOKORO_HTTPS_PORT="$(kokoro_env kokoro-https-port)"
+    KOKORO_PATH="${1:-web/}"
+    ddev launch ":${KOKORO_HTTPS_PORT:-8881}/${KOKORO_PATH#/}"
+    ;;
+esac

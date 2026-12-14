@@ -1,0 +1,4 @@
+#ddev-generated
+# Lets code in the web container find the Kokoro API.
+web_environment:
+  - KOKORO_BASE_URL=http://kokoro:8880/v1

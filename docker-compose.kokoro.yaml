@@ -1,0 +1,34 @@
+#ddev-generated
+# Kokoro-FastAPI text-to-speech server
+# https://github.com/remsky/Kokoro-FastAPI
+services:
+  kokoro:
+    container_name: ddev-${DDEV_SITENAME}-kokoro
+    image: ${KOKORO_DOCKER_IMAGE:-ghcr.io/remsky/kokoro-fastapi-cpu:latest}
+    restart: "no"
+    # These labels ensure this service is discoverable by DDEV.
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    expose:
+      - "8880"
+    environment:
+      - VIRTUAL_HOST=${DDEV_HOSTNAME}
+      - HTTP_EXPOSE=${KOKORO_HTTP_PORT:-8880}:8880
+      - HTTPS_EXPOSE=${KOKORO_HTTPS_PORT:-8881}:8880
+      - DEFAULT_VOICE=${KOKORO_DEFAULT_VOICE:-af_heart}
+      - DEFAULT_VOICE_CODE=${KOKORO_DEFAULT_VOICE_CODE:-}
+      # The model ships in the image, so skip the Hugging Face check at startup.
+      - HF_HUB_OFFLINE=1
+      - HF_HUB_DISABLE_TELEMETRY=1
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8880/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    x-ddev:
+      ssh-shell: bash
+      describe-info: |
+        Web UI: ddev kokoro
+        API from web: http://kokoro:8880/v1

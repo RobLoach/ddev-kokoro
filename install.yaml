@@ -1,0 +1,8 @@
+name: kokoro
+
+project_files:
+  - docker-compose.kokoro.yaml
+  - commands/host/kokoro
+  - config.kokoro.yaml
+
+ddev_version_constraint: '>= v1.24.10'
