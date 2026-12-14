@@ -1,5 +1,4 @@
 [![add-on registry](https://img.shields.io/badge/DDEV-Add--on_Registry-blue)](https://addons.ddev.com)
-[![tests](https://github.com/RobLoach/ddev-kokoro/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/RobLoach/ddev-kokoro/actions/workflows/tests.yml?query=branch%3Amain)
 [![last commit](https://img.shields.io/github/last-commit/RobLoach/ddev-kokoro)](https://github.com/RobLoach/ddev-kokoro/commits)
 [![release](https://img.shields.io/github/v/release/RobLoach/ddev-kokoro)](https://github.com/RobLoach/ddev-kokoro/releases/latest)
 
