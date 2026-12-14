@@ -67,7 +67,9 @@ ddev kokoro speak --output=hello.wav "Save this instead of playing it."
 | API from the host | `https://<project>.ddev.site:8881/v1` |
 | API from the `web` container | `http://kokoro:8880/v1` |
 
-### Example
+### API
+
+Any OpenAI-compatible client works by pointing its base URL at `http://kokoro:8880/v1`. The `web` container has this URL in the `KOKORO_BASE_URL` environment variable. Here's an example of using `curl` within DDEV to generate speech using the API:
 
 ```bash
 ddev exec "curl -s http://kokoro:8880/v1/audio/speech \
@@ -76,21 +78,31 @@ ddev exec "curl -s http://kokoro:8880/v1/audio/speech \
   -o hello.mp3"
 ```
 
-This saves `hello.mp3` in the project root. To hear text right away instead, use `ddev kokoro speak "Hello from D Dev!"`.
-
-Any OpenAI-compatible client works by pointing its base URL at `http://kokoro:8880/v1`. The `web` container has this URL in the `KOKORO_BASE_URL` environment variable, so code can read it instead of hard-coding it, such as `getenv('KOKORO_BASE_URL')` in PHP or `process.env.KOKORO_BASE_URL` in Node.js. See the [Kokoro-FastAPI documentation](https://github.com/remsky/Kokoro-FastAPI) for voices, voice mixing, streaming, and other options.
+See the [Kokoro-FastAPI documentation](https://github.com/remsky/Kokoro-FastAPI) for voices, voice mixing, streaming, and other options.
 
 ## Configuration
 
-While the defaults should function in most cases, it is possible to change how Kokoro functions by modifying `.ddev/.env.kokoro`.
+While the defaults should work in most cases, it is possible to change the behavior in `.ddev/.env.kokoro`:
 
-| Variable | Default | Description |
-| -------- | ------- | ----------- |
-| `KOKORO_DEFAULT_VOICE` | `af_heart` | Voice used when a request doesn't name one, also preselected in the web interface |
-| `KOKORO_DEFAULT_VOICE_CODE` | (none) | Language code to force for every voice, instead of taking it from the voice name's first letter |
-| `KOKORO_DOCKER_IMAGE` | `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | Docker image to run, such as a pinned version or the GPU image |
-| `KOKORO_HTTP_PORT` | `8880` | Port for the web interface and API over HTTP |
-| `KOKORO_HTTPS_PORT` | `8881` | Port for the web interface and API over HTTPS |
+```bash
+# Kokoro Addon Settings. Uncomment to change, then run `ddev restart`.
+# See https://github.com/RobLoach/ddev-kokoro#configuration
+
+# Voice used when a request doesn't provide one.
+#KOKORO_DEFAULT_VOICE=af_heart
+
+# Language code to force for every voice, instead of taking it from the voice name's first letter.
+#KOKORO_DEFAULT_VOICE_CODE=
+
+# Port for the web interface and API over HTTP
+#KOKORO_HTTP_PORT=8880
+
+# Port for the web interface and API over HTTPS
+#KOKORO_HTTPS_PORT=8881
+
+# Docker image to run, such as a pinned version or the GPU image
+#KOKORO_DOCKER_IMAGE=ghcr.io/remsky/kokoro-fastapi-cpu:latest
+```
 
 These can also be set with `ddev dotenv set .ddev/.env.kokoro`:
 
