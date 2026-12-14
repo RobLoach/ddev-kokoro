@@ -1,13 +1,52 @@
 #!/usr/bin/env bash
 #ddev-generated
 ## Description: Open the Kokoro web interface, or speak text through your speakers
-## Usage: kokoro [path] | kokoro speak [--voice=NAME] [--speed=N] [--output=FILE] TEXT
-## Example: "ddev kokoro" or "ddev kokoro docs" or "ddev kokoro speak \"Hello World!\"" or "echo Hello | ddev kokoro speak --voice=bf_emma"
+## Usage: kokoro [PATH] | kokoro speak [--voice=NAME] [--speed=N] [--output=FILE] TEXT
+## Example: ddev kokoro                                   # Open the web interface\nddev kokoro docs                              # Open the API documentation\nddev kokoro speak "Hello World!"              # Speak text through your speakers\nddev kokoro speak --voice=bf_emma "Cheerio!"  # Speak with a different voice\nddev kokoro speak --speed=1.5 "Quickly now"   # Speak faster\necho "Hello" | ddev kokoro speak              # Speak text from another command\nddev kokoro speak --output=hello.wav "Hello"  # Save to a WAV file instead
+
+# Commands:
+#   ddev kokoro [PATH]       Open https://<project>.ddev.site:8881/PATH in a browser.
+#                            PATH defaults to "web/", the Kokoro web interface.
+#   ddev kokoro speak TEXT   Generate speech with Kokoro and play it on this computer.
+#   ddev kokoro help         Show usage.
+#
+# The ports come from KOKORO_HTTP_PORT and KOKORO_HTTPS_PORT in .ddev/.env.kokoro.
 
 set -o errexit
 set -o nounset
 set -o pipefail
 
+usage() {
+  cat <<'USAGE'
+Usage:
+  ddev kokoro [PATH]
+  ddev kokoro speak [--voice=NAME] [--speed=N] [--output=FILE] TEXT
+  ddev kokoro help
+
+Commands:
+  [PATH]   Open the Kokoro web interface, or PATH on the Kokoro server,
+           such as "docs" for the API documentation.
+  speak    Generate speech from TEXT and play it on this computer. Reads
+           TEXT from standard input when none is given.
+  help     Show this help.
+
+Options for speak:
+  --voice=NAME    Voice to use, such as bf_emma. Defaults to KOKORO_DEFAULT_VOICE.
+  --speed=N       Speaking speed, 1.0 is normal.
+  --output=FILE   Save the WAV file instead of playing it.
+
+Examples:
+  ddev kokoro
+  ddev kokoro docs
+  ddev kokoro speak "Hello World!"
+  ddev kokoro speak --voice=bf_emma --speed=1.2 "Cheerio!"
+  echo "Hello" | ddev kokoro speak
+  ddev kokoro speak --output=hello.wav "Hello"
+USAGE
+}
+
+# Print a setting from .ddev/.env.kokoro, or nothing when it isn't set.
+# Takes the setting as a flag name, such as kokoro-http-port.
 kokoro_env() {
   ddev dotenv get .ddev/.env.kokoro "--$1" 2>/dev/null || true
 }
@@ -25,6 +64,9 @@ json_escape() {
 }
 
 # Play a WAV file with the first audio player found on the host.
+# macOS uses afplay and Windows uses its built-in SoundPlayer. Linux tries
+# pw-play, paplay, aplay, ffplay, mpv and play (SoX) in that order, then
+# falls back to the Windows player under WSL. Returns 1 when none is found.
 play_audio() {
   local file="$1"
   case "$(uname -s)" in
@@ -61,15 +103,18 @@ play_audio() {
   return 1
 }
 
+# Send text to Kokoro's speech API and play or save the WAV it returns.
+# Arguments are options and the text to speak; see usage().
 speak() {
   local voice="" speed="" output="" text=""
   while [ $# -gt 0 ]; do
     case "$1" in
+      -h | --help) usage; exit 0 ;;
       --voice=*) voice="${1#*=}" ;;
       --speed=*) speed="${1#*=}" ;;
       --output=*) output="${1#*=}" ;;
       --) shift; text="$*"; break ;;
-      -*) echo "Unknown option: $1" >&2; exit 1 ;;
+      -*) echo "Unknown option: $1. Run 'ddev kokoro help' for usage." >&2; exit 1 ;;
       *) text="${text:+$text }$1" ;;
     esac
     shift
@@ -83,7 +128,7 @@ speak() {
     text="$(cat)"
   fi
   if [ -z "$text" ]; then
-    echo "Usage: ddev kokoro speak [--voice=NAME] [--speed=N] [--output=FILE] \"text\"" >&2
+    echo "No text to speak. Run 'ddev kokoro help' for usage." >&2
     exit 1
   fi
 
@@ -128,6 +173,9 @@ speak() {
 }
 
 case "${1:-}" in
+  help | -h | --help)
+    usage
+    ;;
   speak)
     shift
     speak "$@"
