@@ -8,9 +8,9 @@
 
 This add-on integrates [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI), a text-to-speech server for the [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) model, into your [DDEV](https://ddev.com/) project. It provides an OpenAI-compatible speech API and a web interface for generating audio.
 
-[![Screenshot of Kokoro running in DDEV](assets/screenshot.png)](assets/sample.mp3)
+[![Screenshot of Kokoro running in DDEV](assets/screenshot.png)](https://github.com/RobLoach/ddev-kokoro/discussions/1)
 
-> [*"Hello, from DDEV!"*](assets/sample.mp3)
+> [*"Hello, from DDEV!"*](https://github.com/RobLoach/ddev-kokoro/discussions/1)
 
 ## Features
 
