@@ -4,7 +4,7 @@
 services:
   kokoro:
     container_name: ddev-${DDEV_SITENAME}-kokoro
-    image: ${KOKORO_DOCKER_IMAGE:-ghcr.io/remsky/kokoro-fastapi-cpu:latest}
+    image: ${KOKORO_DOCKER_IMAGE:-ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0}
     restart: "no"
     # These labels ensure this service is discoverable by DDEV.
     labels:
