@@ -102,7 +102,7 @@ While the defaults should work in most cases, it is possible to change the behav
 #KOKORO_HTTPS_PORT=8881
 
 # Docker image to run, such as a pinned version or the GPU image
-#KOKORO_DOCKER_IMAGE=ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+#KOKORO_DOCKER_IMAGE=ghcr.io/remsky/kokoro-fastapi-cpu:latest
 ```
 
 These can also be set with `ddev dotenv set .ddev/.env.kokoro`:
@@ -111,7 +111,7 @@ These can also be set with `ddev dotenv set .ddev/.env.kokoro`:
 ddev dotenv set .ddev/.env.kokoro --kokoro-default-voice=bf_emma
 ddev dotenv set .ddev/.env.kokoro --kokoro-default-voice-code=b
 ddev dotenv set .ddev/.env.kokoro --kokoro-http-port=9880 --kokoro-https-port=9881
-ddev dotenv set .ddev/.env.kokoro --kokoro-docker-image="ghcr.io/remsky/kokoro-fastapi-cpu:v0.9.2"
+ddev dotenv set .ddev/.env.kokoro --kokoro-docker-image="ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0"
 ddev restart
 ```
 
@@ -122,8 +122,8 @@ Kokoro runs on the CPU by default. With an NVIDIA GPU and the [NVIDIA Container 
 ```yaml
 services:
   kokoro:
-    image: ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0
-    # image: ghcr.io/remsky/kokoro-fastapi-gpu:v0.10.0-cu128 # NVIDIA RTX 50-series
+    image: ghcr.io/remsky/kokoro-fastapi-gpu:latest
+    # image: ghcr.io/remsky/kokoro-fastapi-gpu:latest-cu128 # NVIDIA RTX 50-series
     deploy:
       resources:
         reservations:
